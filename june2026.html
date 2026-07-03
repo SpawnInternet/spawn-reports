@@ -43,6 +43,16 @@
   .nav a:hover,.nav a.active{background:var(--navy);color:#fff;}
 
   .hint{text-align:center;font-size:12px;color:var(--purple);font-weight:600;margin:16px 16px 0;background:#EEE9F7;padding:8px;border-radius:20px;}
+  /* Operations stats */
+  .statwrap{margin:16px;display:grid;gap:12px;}
+  @media(min-width:600px){.statwrap{grid-template-columns:1fr 1fr;}}
+  .statgroup{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line);box-shadow:0 2px 8px rgba(19,20,64,.04);}
+  .statgroup-h{font-size:14px;font-weight:800;color:var(--navy);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .statdot{width:10px;height:10px;border-radius:3px;}
+  .statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .statcell{text-align:center;background:#F8F9FC;border-radius:10px;padding:10px 4px;border:1px solid var(--line);}
+  .statnum{font-size:22px;font-weight:800;color:var(--navy);line-height:1;}
+  .statlab{font-size:10px;color:var(--muted);margin-top:4px;font-weight:600;line-height:1.2;}
 
   .hero{margin:12px 16px 0;background:var(--card);border-radius:18px;padding:22px;box-shadow:0 8px 24px rgba(19,20,64,.10);border:1px solid var(--line);text-align:center;cursor:pointer;transition:.2s;position:relative;}
   .hero:active{transform:scale(.99);}
@@ -191,6 +201,28 @@
   <div class="kpi exp" onclick="openModal('expenses')"><span class="tapc">›</span><div class="kpi-lab">Total Expenses</div><div class="kpi-val">₱1.10M</div><div class="kpi-sub up">▲ 1.1%</div></div>
   <div class="kpi cash" onclick="openModal('cashhandled')"><span class="tapc">›</span><div class="kpi-lab">Cash Handled</div><div class="kpi-val">₱1.96M</div><div class="kpi-sub" style="color:var(--muted)">all money in</div></div>
   <div class="kpi cap" onclick="openModal('capital')"><span class="tapc">›</span><div class="kpi-lab">Owner Capital</div><div class="kpi-val">₱196.8K</div><div class="kpi-sub" style="color:var(--muted)">Sir Wendell</div></div>
+</div>
+
+<!-- OPERATIONS STATS -->
+<div class="statwrap">
+  <div class="statgroup">
+    <div class="statgroup-h"><span class="statdot" style="background:var(--purple)"></span>Vendo Machines</div>
+    <div class="statrow">
+      <div class="statcell"><div class="statnum">898</div><div class="statlab">Total Active</div></div>
+      <div class="statcell"><div class="statnum" style="color:var(--teal)">549</div><div class="statlab">Harvested</div></div>
+      <div class="statcell"><div class="statnum" style="color:var(--gold)">21</div><div class="statlab">New This Month</div></div>
+      <div class="statcell"><div class="statnum" style="color:var(--red)">349</div><div class="statlab">Not Harvested</div></div>
+    </div>
+  </div>
+  <div class="statgroup">
+    <div class="statgroup-h"><span class="statdot" style="background:var(--teal)"></span>Subscribers</div>
+    <div class="statrow">
+      <div class="statcell"><div class="statnum">347</div><div class="statlab">Total Active</div></div>
+      <div class="statcell"><div class="statnum" style="color:var(--gold)">19</div><div class="statlab">New Installed</div></div>
+      <div class="statcell"><div class="statnum" style="color:var(--teal)">263</div><div class="statlab">Paid</div></div>
+      <div class="statcell"><div class="statnum" style="color:var(--red)">65</div><div class="statlab">Unpaid</div></div>
+    </div>
+  </div>
 </div>
 
 <!-- 1. SUMMARY -->
@@ -484,37 +516,83 @@ function closeModal(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 
+// ============ CHART-CLICK BREAKDOWN ============
+// Opens a modal showing every value in the clicked chart
+function openChartModal(title, total, rows){
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mTotal').textContent=total;
+  let html=grp('Breakdown — tap a bar/slice or see all values below');
+  let sum=0;
+  rows.forEach(r=>{ sum+=r.v; html+=row(r.l, r.v, r.c||null); });
+  html+=tot('Total', sum);
+  html+=`<div class="mnote">This shows every amount in the chart. Values are the ${title.toLowerCase()} figures used in this report.</div>`;
+  document.getElementById('mBody').innerHTML=html;
+  document.getElementById('modalBg').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+// Generic onClick config builder for a chart
+function chartClick(title, totalLabel, getRows){
+  return (evt, els, chart)=>{
+    openChartModal(title, totalLabel, getRows());
+  };
+}
+
 // ============ CHARTS ============
 new Chart(cmpChart,{type:'bar',
   data:{labels:['Revenue','Daily Exp','Admin&Cap','Net Income'],
     datasets:[{label:'May',data:[1650807,530871,552272,567664],backgroundColor:NAVY,borderRadius:5},
       {label:'June',data:[1692850,560043,535444,605298],backgroundColor:GREEN,borderRadius:5}]},
-  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+peso(c.parsed.y)}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false}}}}});
+  options:{onClick:chartClick('May vs June','₱ figures',()=>[
+      {l:'Revenue — May',v:1650807,c:NAVY},{l:'Revenue — June',v:1692850,c:GREEN},
+      {l:'Daily Exp — May',v:530871,c:NAVY},{l:'Daily Exp — June',v:560043,c:GREEN},
+      {l:'Admin&Cap — May',v:552272,c:NAVY},{l:'Admin&Cap — June',v:535444,c:GREEN},
+      {l:'Net Income — May',v:567664,c:NAVY},{l:'Net Income — June',v:605298,c:GREEN}]),
+    responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+peso(c.parsed.y)}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false}}}}});
 
 new Chart(trendChart,{type:'bar',
   data:{labels:['April','May','June'],
     datasets:[{type:'bar',label:'Revenue',data:[1455920,1650807,1606165],backgroundColor:LBLUE,borderRadius:5,order:2},
       {type:'line',label:'Net Income',data:[208734,567664,605298],borderColor:GOLD,backgroundColor:GOLD,borderWidth:3,pointRadius:5,pointBackgroundColor:GOLD,tension:.3,order:1}]},
-  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+peso(c.parsed.y)}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false}}}}});
+  options:{onClick:chartClick('3-Month Trend','Revenue & Net Income',()=>[
+      {l:'April — Revenue',v:1455920,c:LBLUE},{l:'April — Net Income',v:208734,c:GOLD},
+      {l:'May — Revenue',v:1650807,c:LBLUE},{l:'May — Net Income',v:567664,c:GOLD},
+      {l:'June — Revenue',v:1692850,c:GREEN},{l:'June — Net Income',v:605298,c:GOLD}]),
+    responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+peso(c.parsed.y)}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false}}}}});
 
 new Chart(srcChart,{type:'bar',
   data:{labels:['Dapitan','Dipolog-Roxas','Sindangan'],
     datasets:[{label:'May',data:[525489,593536,236142],backgroundColor:BLUE,borderRadius:5},
       {label:'June',data:[442313,657744,156611],backgroundColor:ORANGE,borderRadius:5}]},
-  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+peso(c.parsed.y)}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false}}}}});
+  options:{onClick:chartClick('Vendo by Source','May vs June',()=>[
+      {l:'Dapitan — May',v:525489,c:BLUE},{l:'Dapitan — June',v:442313,c:ORANGE},
+      {l:'Dipolog-Roxas — May',v:593536,c:BLUE},{l:'Dipolog-Roxas — June',v:657744,c:ORANGE},
+      {l:'Sindangan — May',v:236142,c:BLUE},{l:'Sindangan — June',v:156611,c:ORANGE},
+      {l:'To Be Traced — June',v:86685,c:MAGENTA}]),
+    responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:12}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+peso(c.parsed.y)}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false}}}}});
 
 new Chart(areaChart,{type:'bar',
   data:{labels:['Dapitan','Dicayas','Sindangan','Minaog','Polanco','Dohinob/Roxas','Egot/Estaka','Sinaman','Punta','Bandera','Cogon','Sta.Isabel','Gulayon','Turno','Sangkol','Miputak','Galas','Katipunan'],
     datasets:[{data:[442313,190075,156611,101855,58777,49930,48935,33604,32347,31743,29158,22435,18187,14696,11772,7731,3739,2760],backgroundColor:PURPLE,borderRadius:4}]},
-  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>peso(c.parsed.x)}}},scales:{x:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+  options:{onClick:chartClick('Vendo by Area (June)','per barangay',()=>[
+      {l:'Dapitan',v:442313},{l:'Dicayas',v:190075},{l:'Sindangan',v:156611},{l:'Minaog',v:101855},
+      {l:'Polanco',v:58777},{l:'Dohinob/Roxas',v:49930},{l:'Egot/Estaka',v:48935},{l:'Sinaman',v:33604},
+      {l:'Punta',v:32347},{l:'Bandera',v:31743},{l:'Cogon',v:29158},{l:'Sta.Isabel',v:22435},
+      {l:'Gulayon',v:18187},{l:'Turno',v:14696},{l:'Sangkol',v:11772},{l:'Miputak',v:7731},
+      {l:'Galas',v:3739},{l:'Katipunan',v:2760}]),
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>peso(c.parsed.x)}}},scales:{x:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
 
 new Chart(expChart,{type:'doughnut',
   data:{labels:['Credit Cards/Admin','Salaries+SSS','Network','Sir Wendell COH','Supplies','Fiber','Fuel','Others'],
     datasets:[{data:[333110,162815,162869,117600,83504,78500,60490,96599],backgroundColor:[RED,PURPLE,TEAL,MAGENTA,BLUE,GOLD,ORANGE,'#999'],borderWidth:2,borderColor:'#fff'}]},
-  options:{responsive:true,maintainAspectRatio:false,cutout:'56%',plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:7,font:{size:10}}},tooltip:{callbacks:{label:c=>c.label+': '+peso(c.parsed)}}}}});
+  options:{onClick:chartClick('Expense Distribution','₱1,095,487 total',()=>[
+      {l:'Credit Cards/Admin',v:333110,c:RED},{l:'Salaries+SSS',v:162815,c:PURPLE},
+      {l:'Network',v:162869,c:TEAL},{l:'Sir Wendell COH',v:117600,c:MAGENTA},
+      {l:'Supplies',v:83504,c:BLUE},{l:'Fiber',v:78500,c:GOLD},
+      {l:'Fuel',v:60490,c:ORANGE},{l:'Others',v:96599,c:'#999'}]),
+    responsive:true,maintainAspectRatio:false,cutout:'56%',plugins:{legend:{position:'bottom',labels:{boxWidth:11,padding:7,font:{size:10}}},tooltip:{callbacks:{label:c=>c.label+': '+peso(c.parsed)}}}}});
 
 const deposits=[['06/01',100755,'06/03/26'],['06/03',93000,'06/05/26'],['06/05',88519,'06/08/26'],['06/08',47047,'06/09/26'],['06/09',53026,'06/10/26'],['06/10',83549,'06/15/26'],['06/15',53862,'06/17/26'],['06/17',76875,'06/22/26'],['06/22',85550,'06/24/26'],['06/24',60073,'06/25/26'],['06/24',45178,'06/26/26'],['06/26',68175,'06/29/26'],['06/29',54103,'06/30/26'],['06/30',94249,'07/01/26']];
-new Chart(bankChart,{type:'bar',data:{labels:deposits.map(d=>d[0]),datasets:[{data:deposits.map(d=>d[1]),backgroundColor:GOLD,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>peso(c.parsed.y)+' (dep '+deposits[c.dataIndex][2]+')'}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
+new Chart(bankChart,{type:'bar',data:{labels:deposits.map(d=>d[0]),datasets:[{data:deposits.map(d=>d[1]),backgroundColor:GOLD,borderRadius:4}]},options:{onClick:chartClick('Bank Deposits','₱1,003,961 total',()=>deposits.map(d=>({l:d[0]+' → dep '+d[2],v:d[1],c:GOLD}))),responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>peso(c.parsed.y)+' (dep '+deposits[c.dataIndex][2]+')'}}},scales:{y:{ticks:{callback:pk},grid:{color:'#F0F0F4'}},x:{grid:{display:false},ticks:{font:{size:9}}}}}});
 
 const dl=document.getElementById('depList');
 deposits.forEach(d=>{const late=d[2].endsWith('07/01/26');dl.innerHTML+=`<div class="deprow"><span><span class="dep-date">${d[0]}</span> <span class="dep-when">→ deposited ${d[2]}${late?' (next month)':''}</span></span><span class="dep-amt">₱${d[1].toLocaleString()}</span></div>`;});
